@@ -1,0 +1,38 @@
+name: Atualizar Indicadores e Notícias
+
+on:
+  schedule:
+    # 11:00 UTC = 08:00 no horário de Brasília
+    - cron: '0 11 * * *'
+  workflow_dispatch: # Permite rodar manualmente com 1 clique
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar biblioteca do Gemini
+        run: pip install google-genai
+
+      - name: Executar atualização
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python atualizar_dados.py
+
+      - name: Salvar dados.json no repositório
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add dados.json
+          git diff --cached --quiet || git commit -m "Atualização automática: BCB e notícias"
+          git push
